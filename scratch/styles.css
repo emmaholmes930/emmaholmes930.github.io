@@ -1,0 +1,141 @@
+/* Hand-written stylesheet for the from-scratch page. No Bootstrap. */
+
+/* 1. Page: custom background color, font family and font color */
+body {
+  margin: 0;
+  background-color: #eaf2f9;
+  font-family: "Trebuchet MS", "Helvetica Neue", Arial, sans-serif;
+  color: #1d2733;
+  line-height: 1.6;
+}
+
+/* 2. Headings: their own font family and color */
+h1, h2, h3 {
+  font-family: Georgia, "Times New Roman", serif;
+  color: #163a5c;
+}
+
+/* 3. Top banner div */
+#banner {
+  background-color: #163a5c;
+  color: #ffffff;
+  padding: 18px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+#banner a {
+  color: #bfe0ff;
+  text-decoration: none;
+  font-weight: bold;
+  margin-left: 16px;
+}
+#banner a:hover { color: #ffffff; text-decoration: underline; }
+#banner .site-title {
+  font-family: Georgia, serif;
+  font-size: 1.3em;
+  margin: 0;
+  color: #ffffff;
+}
+
+/* 4. Hero div with the illustration */
+#hero {
+  max-width: 960px;
+  margin: 24px auto;
+  padding: 0 20px;
+  text-align: center;
+}
+#hero img {
+  width: 100%;
+  max-width: 800px;
+  border-radius: 14px;
+  box-shadow: 0 6px 24px rgba(22, 58, 92, 0.25);
+}
+#hero h1 { font-size: 2.4em; margin-bottom: 4px; }
+.tagline { color: #2e86c1; font-style: italic; font-size: 1.15em; margin-top: 0; }
+
+/* 5. Two-column layout: table of contents on the left, content on the right */
+#layout {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 20px 40px;
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+}
+#toc {
+  flex: 0 0 210px;
+  position: sticky;
+  top: 16px;
+  background-color: #ffffff;
+  border-left: 5px solid #2e86c1;
+  border-radius: 8px;
+  padding: 12px 16px;
+}
+#toc a { color: #163a5c; display: block; padding: 3px 0; }
+#content { flex: 1; min-width: 0; }
+
+/* 6. Content cards */
+.card {
+  background-color: #ffffff;
+  border-radius: 12px;
+  padding: 18px 24px;
+  margin-bottom: 24px;
+  box-shadow: 0 2px 10px rgba(22, 58, 92, 0.08);
+}
+
+/* 7. Nested lists */
+ol li { margin-bottom: 8px; }
+ol ul { list-style-type: square; color: #3c5a78; }
+
+/* 8. Highlight text */
+.highlight {
+  background-color: #fff3c4;
+  padding: 0 4px;
+  border-radius: 3px;
+}
+
+/* 9. Responsive video and Tableau frames */
+.video-wrap {
+  position: relative;
+  padding-bottom: 56.25%;
+  height: 0;
+  overflow: hidden;
+  border-radius: 10px;
+}
+.video-wrap iframe {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.tableau-wrap { width: 100%; overflow-x: auto; }
+
+/* 10. Call to action button for the app */
+.button {
+  display: inline-block;
+  background-color: #e67e22;
+  color: #ffffff;
+  padding: 10px 20px;
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: bold;
+}
+.button:hover { background-color: #c96a16; }
+
+.back-to-top { font-size: 0.9em; color: #2e86c1; }
+
+#footer {
+  text-align: center;
+  color: #5b6776;
+  font-size: 0.9em;
+  padding: 20px;
+}
+
+@media (max-width: 760px) {
+  #layout { flex-direction: column; }
+  #toc { position: static; width: 100%; box-sizing: border-box; }
+}

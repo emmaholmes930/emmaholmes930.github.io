@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Powder Run · a downhill skiing game</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: linear-gradient(180deg, #163a5c 0%, #2e86c1 100%);
+    font-family: "Trebuchet MS", Arial, sans-serif;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  header {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px 6px;
+  }
+  header h1 { font-family: Georgia, serif; font-size: 1.5em; margin: 0; letter-spacing: 0.02em; }
+  header a { color: #bfe0ff; text-decoration: none; font-weight: bold; font-size: 0.9em; }
+  header a:hover { color: #fff; }
+  #hud {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    justify-content: space-between;
+    padding: 0 16px 8px;
+    font-weight: bold;
+    font-size: 0.95em;
+  }
+  #hud span b { color: #ffd166; }
+  #wrap { position: relative; width: min(480px, 94vw); aspect-ratio: 3 / 4; }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    border-radius: 14px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+    background: #f4f9ff;
+    touch-action: none;
+  }
+  #overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    border-radius: 14px;
+    background: rgba(22, 58, 92, 0.82);
+  }
+  #overlay.hidden { display: none; }
+  #overlay h2 { font-family: Georgia, serif; font-size: 2em; margin: 0 0 8px; }
+  #overlay p { margin: 6px 0; max-width: 340px; line-height: 1.45; }
+  #overlay .big { font-size: 1.3em; color: #ffd166; font-weight: bold; }
+  #overlay button {
+    margin-top: 16px;
+    background: #e67e22;
+    color: #fff;
+    border: 0;
+    border-radius: 10px;
+    padding: 12px 28px;
+    font-size: 1.1em;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  #overlay button:hover { background: #c96a16; }
+  .legend { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; text-align: left; margin-top: 10px; font-size: 0.92em; }
+  footer { padding: 14px; font-size: 0.85em; color: #d6e8f7; text-align: center; }
+  kbd { background: rgba(255,255,255,0.18); border-radius: 4px; padding: 1px 6px; font-family: inherit; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>❄ Powder Run</h1>
+  <a href="../scratch/index.html">← Back to Gezellig</a>
+</header>
+
+<div id="hud">
+  <span>Distance <b id="dist">0</b> m</span>
+  <span>Score <b id="score">0</b></span>
+  <span>Best <b id="best">0</b></span>
+</div>
+
+<div id="wrap">
+  <canvas id="game" width="480" height="640" aria-label="Powder Run game area"></canvas>
+  <div id="overlay">
+    <h2>Powder Run</h2>
+    <p>Bomb down the mountain, dodge the trees and rocks, and stay ahead of the yeti.</p>
+    <div class="legend">
+      <span>🌲 🪨</span><span>Crash and it's over</span>
+      <span>❄</span><span>+25 points and a speed boost that pushes the yeti back</span>
+      <span>⛰ ramp</span><span>Catch air: fly over everything and score +50</span>
+      <span>👣</span><span>After 800 m the yeti starts chasing you</span>
+    </div>
+    <p style="margin-top:12px"><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> to steer · <kbd>P</kbd> to pause<br>On a phone, hold the left or right side of the screen.</p>
+    <button id="startBtn">Drop in</button>
+  </div>
+</div>
+
+<footer>Built with AI assistance · your best run is saved in this browser</footer>
+
+<script>
+(function () {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const overlay = document.getElementById('overlay');
+  const startBtn = document.getElementById('startBtn');
+  const distEl = document.getElementById('dist');
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+
+  let best = 0;
+  try { best = Number(localStorage.getItem('powderRunBest')) || 0; } catch (e) {}
+  bestEl.textContent = best;
+
+  const PLAYER_Y = H * 0.3;
+  const YETI_START = 800;   // metres before the yeti appears
+  const keys = { left: false, right: false };
+  let state = 'menu';       // menu | playing | paused | over
+  let player, objects, particles, trail, flakes, distance, bonus, speed, boost, yeti, spawnTimer, lastTime, popups;
+
+  function reset() {
+    player = { x: W / 2, vx: 0, air: 0, tilt: 0 };
+    objects = [];
+    particles = [];
+    trail = [];
+    popups = [];
+    distance = 0;
+    bonus = 0;
+    speed = 4;
+    boost = 0;
+    yeti = { active: false, y: -120, x: W / 2, frame: 0 };
+    spawnTimer = 0;
+    // background snowfall
+    flakes = Array.from({ length: 70 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 2 + 0.6, s: Math.random() * 0.6 + 0.3 }));
+  }
+
+  // ---------- spawning ----------
+  function spawn() {
+    const level = Math.min(distance / 1500, 1);       // 0 → 1 as you go
+    const roll = Math.random();
+    const x = 30 + Math.random() * (W - 60);
+    if (roll < 0.55) objects.push({ type: 'tree', x, y: H + 40, r: 16 + Math.random() * 6 });
+    else if (roll < 0.72) objects.push({ type: 'rock', x, y: H + 30, r: 12 + Math.random() * 4 });
+    else if (roll < 0.92) objects.push({ type: 'flake', x, y: H + 20, r: 11, spin: Math.random() * 6 });
+    else objects.push({ type: 'ramp', x, y: H + 20, r: 26 });
+    // extra trees later in the run
+    if (Math.random() < level * 0.5) objects.push({ type: 'tree', x: 30 + Math.random() * (W - 60), y: H + 80, r: 18 });
+  }
+
+  // ---------- update ----------
+  function update(dt) {
+    const f = dt / 16.67;                              // frame-rate independent factor
+    const steer = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    player.vx += steer * 0.9 * f;
+    player.vx *= Math.pow(0.82, f);
+    player.x = Math.max(16, Math.min(W - 16, player.x + player.vx * f));
+    player.tilt = player.vx / 8;
+
+    // speed ramps up with distance; boosts add a burst
+    const base = 4 + Math.min(distance / 250, 7);
+    boost = Math.max(0, boost - 0.04 * f);
+    speed = base + boost;
+    // carving hard scrubs a little speed
+    speed *= 1 - Math.min(Math.abs(player.vx) / 60, 0.15);
+
+    distance += speed * f / 10;
+    if (player.air > 0) player.air -= f;
+
+    // move world up
+    for (const o of objects) {
+      o.y -= speed * f;
+      if (o.type === 'flake') o.spin += 0.05 * f;
+    }
+    objects = objects.filter(o => o.y > -60 && !o.dead);
+
+    spawnTimer -= speed * f;
+    if (spawnTimer <= 0) {
+      spawn();
+      spawnTimer = Math.max(42, 95 - distance / 40) + Math.random() * 40;
+    }
+
+    // ski trail
+    trail.push({ x: player.x, y: PLAYER_Y + 14 });
+    for (const t of trail) t.y -= speed * f;
+    trail = trail.filter(t => t.y > -10);
+
+    // collisions
+    for (const o of objects) {
+      const dx = o.x - player.x, dy = o.y - PLAYER_Y;
+      const hit = Math.hypot(dx, dy) < o.r + 9;
+      if (!hit) continue;
+      if (o.type === 'flake') {
+        o.dead = true; bonus += 25; boost = Math.min(boost + 3, 6);
+        if (yeti.active) yeti.y = Math.max(yeti.y - 70, -140);
+        burst(o.x, o.y, '#7fc8ff'); popup(o.x, o.y, '+25');
+      } else if (o.type === 'ramp' && player.air <= 0) {
+        player.air = 55; bonus += 50; popup(o.x, o.y, 'AIR! +50');
+      } else if ((o.type === 'tree' || o.type === 'rock') && player.air <= 0) {
+        return gameOver(o.type === 'tree' ? 'You hugged a tree.' : 'You found a rock.');
+      }
+    }
+
+    // the yeti
+    if (distance > YETI_START) {
+      if (!yeti.active) { yeti.active = true; popup(W / 2, 90, 'THE YETI IS AWAKE'); }
+      // yeti gains when you are slow, loses ground when you are boosting
+      const pressure = 0.55 + distance / 4000 - boost * 0.22;
+      yeti.y += pressure * f;
+      yeti.x += (player.x - yeti.x) * 0.03 * f;
+      yeti.frame += f;
+      if (yeti.y > PLAYER_Y - 40 && Math.abs(yeti.x - player.x) < 34 && player.air <= 0) {
+        return gameOver('The yeti caught you.');
+      }
+      yeti.y = Math.max(-140, Math.min(yeti.y, PLAYER_Y - 20));
+    }
+
+    // particles + popups
+    for (const p of particles) { p.x += p.vx * f; p.y += p.vy * f - speed * f * 0.3; p.life -= f; }
+    particles = particles.filter(p => p.life > 0);
+    for (const p of popups) { p.y -= 0.8 * f; p.life -= f; }
+    popups = popups.filter(p => p.life > 0);
+    for (const s of flakes) { s.y -= (speed * 0.35 + s.s) * f; if (s.y < 0) { s.y = H; s.x = Math.random() * W; } }
+
+    distEl.textContent = Math.floor(distance);
+    scoreEl.textContent = currentScore();
+  }
+
+  function currentScore() { return Math.floor(distance) + bonus; }
+
+  function burst(x, y, color) {
+    for (let i = 0; i < 12; i++) particles.push({ x, y, vx: (Math.random() - 0.5) * 5, vy: (Math.random() - 0.5) * 5, life: 30, color });
+  }
+  function popup(x, y, text) { popups.push({ x, y, text, life: 50 }); }
+
+  // ---------- drawing ----------
+  function drawTree(o) {
+    ctx.fillStyle = '#6b4a2b';
+    ctx.fillRect(o.x - 3, o.y + o.r * 0.6, 6, 10);
+    ctx.fillStyle = '#2f5d3a';
+    for (let i = 0; i < 3; i++) {
+      const w = o.r * (1.1 - i * 0.25), top = o.y - o.r + i * o.r * 0.45;
+      ctx.beginPath(); ctx.moveTo(o.x, top - o.r * 0.4); ctx.lineTo(o.x - w, top + o.r * 0.9); ctx.lineTo(o.x + w, top + o.r * 0.9); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.moveTo(o.x, o.y - o.r * 1.4); ctx.lineTo(o.x - 5, o.y - o.r * 0.9); ctx.lineTo(o.x + 5, o.y - o.r * 0.9); ctx.fill();
+  }
+  function drawRock(o) {
+    ctx.fillStyle = '#7d8896';
+    ctx.beginPath(); ctx.ellipse(o.x, o.y, o.r, o.r * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.ellipse(o.x - 2, o.y - o.r * 0.45, o.r * 0.7, o.r * 0.25, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  function drawFlake(o) {
+    ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.spin);
+    ctx.strokeStyle = '#2e86c1'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+    for (let i = 0; i < 6; i++) {
+      ctx.rotate(Math.PI / 3);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -o.r); ctx.moveTo(0, -o.r * 0.6); ctx.lineTo(-4, -o.r * 0.8); ctx.moveTo(0, -o.r * 0.6); ctx.lineTo(4, -o.r * 0.8); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function drawRamp(o) {
+    ctx.fillStyle = '#cfe2f3';
+    ctx.beginPath(); ctx.moveTo(o.x - o.r, o.y + 10); ctx.lineTo(o.x + o.r, o.y + 10); ctx.lineTo(o.x + o.r * 0.7, o.y - 8); ctx.lineTo(o.x - o.r * 0.7, o.y - 8); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#e67e22'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(o.x - o.r * 0.7, o.y - 8); ctx.lineTo(o.x + o.r * 0.7, o.y - 8); ctx.stroke();
+  }
+  function drawSkier() {
+    const lift = player.air > 0 ? Math.sin((player.air / 55) * Math.PI) * 14 : 0;
+    // shadow
+    ctx.fillStyle = 'rgba(22,58,92,0.18)';
+    ctx.beginPath(); ctx.ellipse(player.x, PLAYER_Y + 16, 14 - lift * 0.3, 4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.save();
+    ctx.translate(player.x, PLAYER_Y - lift);
+    const s = 1 + lift / 60;
+    ctx.scale(s, s);
+    ctx.rotate(player.tilt * 0.35);
+    // skis
+    ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-6, -2); ctx.lineTo(-6 + player.tilt * 4, 18); ctx.moveTo(6, -2); ctx.lineTo(6 + player.tilt * 4, 18); ctx.stroke();
+    // body
+    ctx.fillStyle = '#e67e22'; ctx.beginPath(); ctx.roundRect(-8, -14, 16, 18, 5); ctx.fill();
+    ctx.fillStyle = '#1d2733'; ctx.fillRect(-7, 2, 5, 8); ctx.fillRect(2, 2, 5, 8);
+    // head + helmet
+    ctx.fillStyle = '#f2c9a0'; ctx.beginPath(); ctx.arc(0, -19, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#2e86c1'; ctx.beginPath(); ctx.arc(0, -21, 6.5, Math.PI, 0); ctx.fill();
+    // poles
+    ctx.strokeStyle = '#555'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-8, -8); ctx.lineTo(-14, 10); ctx.moveTo(8, -8); ctx.lineTo(14, 10); ctx.stroke();
+    ctx.restore();
+  }
+  function drawYeti() {
+    if (!yeti.active) return;
+    const bob = Math.sin(yeti.frame / 5) * 3;
+    ctx.save(); ctx.translate(yeti.x, yeti.y + bob);
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#9fb8cf'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(0, 0, 22, 28, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // arms
+    const swing = Math.sin(yeti.frame / 4) * 8;
+    ctx.beginPath(); ctx.ellipse(-24, 4 + swing, 7, 16, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(24, 4 - swing, 7, 16, -0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // face
+    ctx.fillStyle = '#7fb3e0'; ctx.beginPath(); ctx.ellipse(0, 4, 13, 12, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1d2733';
+    ctx.beginPath(); ctx.arc(-5, 1, 2.5, 0, Math.PI * 2); ctx.arc(5, 1, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(-6, 8, 12, 4);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(-4, 8, 2, 2); ctx.fillRect(2, 8, 2, 2);
+    ctx.restore();
+  }
+
+  function draw() {
+    // snow
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#e3eef8');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+    // trail
+    ctx.strokeStyle = 'rgba(159,184,207,0.7)'; ctx.lineWidth = 2;
+    for (const off of [-6, 6]) {
+      ctx.beginPath();
+      trail.forEach((t, i) => i ? ctx.lineTo(t.x + off, t.y) : ctx.moveTo(t.x + off, t.y));
+      ctx.stroke();
+    }
+
+    // objects sorted so lower objects draw on top
+    objects.slice().sort((a, b) => a.y - b.y).forEach(o => {
+      if (o.type === 'tree') drawTree(o);
+      else if (o.type === 'rock') drawRock(o);
+      else if (o.type === 'flake') drawFlake(o);
+      else drawRamp(o);
+    });
+
+    drawSkier();
+    drawYeti();
+
+    for (const p of particles) { ctx.globalAlpha = p.life / 30; ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, 3, 3); }
+    ctx.globalAlpha = 1;
+
+    // falling snow
+    ctx.fillStyle = 'rgba(180,205,230,0.8)';
+    for (const s of flakes) { ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill(); }
+
+    // popups
+    ctx.textAlign = 'center'; ctx.font = 'bold 16px Trebuchet MS, Arial';
+    for (const p of popups) { ctx.globalAlpha = Math.min(1, p.life / 25); ctx.fillStyle = '#e67e22'; ctx.fillText(p.text, p.x, p.y); }
+    ctx.globalAlpha = 1;
+
+    // boost and yeti meters
+    if (state === 'playing' || state === 'paused') {
+      ctx.fillStyle = 'rgba(22,58,92,0.15)'; ctx.fillRect(12, H - 22, 120, 10);
+      ctx.fillStyle = '#2e86c1'; ctx.fillRect(12, H - 22, 120 * (boost / 6), 10);
+      ctx.fillStyle = '#163a5c'; ctx.font = 'bold 11px Trebuchet MS, Arial'; ctx.textAlign = 'left';
+      ctx.fillText('BOOST', 12, H - 27);
+      if (yeti.active) {
+        const danger = Math.max(0, Math.min(1, (yeti.y + 140) / (PLAYER_Y + 100)));
+        ctx.fillStyle = 'rgba(22,58,92,0.15)'; ctx.fillRect(W - 132, H - 22, 120, 10);
+        ctx.fillStyle = danger > 0.7 ? '#c0392b' : '#e67e22'; ctx.fillRect(W - 132, H - 22, 120 * danger, 10);
+        ctx.fillStyle = '#163a5c'; ctx.textAlign = 'right'; ctx.fillText('YETI', W - 12, H - 27);
+      }
+    }
+    if (state === 'paused') {
+      ctx.fillStyle = 'rgba(22,58,92,0.55)'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = 'bold 32px Georgia, serif';
+      ctx.fillText('Paused', W / 2, H / 2); ctx.font = '16px Trebuchet MS, Arial'; ctx.fillText('Press P to keep skiing', W / 2, H / 2 + 30);
+    }
+  }
+
+  // ---------- flow ----------
+  function loop(t) {
+    const dt = Math.min(40, t - (lastTime || t));
+    lastTime = t;
+    if (state === 'playing') update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  function start() {
+    reset();
+    state = 'playing';
+    overlay.classList.add('hidden');
+    lastTime = 0;
+  }
+
+  function gameOver(reason) {
+    state = 'over';
+    const score = currentScore();
+    scoreEl.textContent = score;
+    distEl.textContent = Math.floor(distance);
+    const isBest = score > best;
+    if (isBest) { best = score; try { localStorage.setItem('powderRunBest', best); } catch (e) {} }
+    bestEl.textContent = best;
+    overlay.innerHTML =
+      '<h2>Wipeout!</h2>' +
+      '<p>' + reason + '</p>' +
+      '<p class="big">' + score + ' points · ' + Math.floor(distance) + ' m</p>' +
+      (isBest ? '<p>🏆 New personal best!</p>' : '<p>Best: ' + best + '</p>') +
+      '<button id="againBtn">Ski again</button>' +
+      '<p style="font-size:0.85em;margin-top:10px">or press <kbd>Space</kbd></p>';
+    overlay.classList.remove('hidden');
+    document.getElementById('againBtn').addEventListener('click', start);
+  }
+
+  // ---------- input ----------
+  document.addEventListener('keydown', e => {
+    if (['ArrowLeft', 'a', 'A'].includes(e.key)) keys.left = true;
+    if (['ArrowRight', 'd', 'D'].includes(e.key)) keys.right = true;
+    if ((e.key === 'p' || e.key === 'P') && (state === 'playing' || state === 'paused')) state = state === 'playing' ? 'paused' : 'playing';
+    if ((e.key === ' ' || e.key === 'Enter') && state !== 'playing' && state !== 'paused') { e.preventDefault(); start(); }
+    if (['ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
+  });
+  document.addEventListener('keyup', e => {
+    if (['ArrowLeft', 'a', 'A'].includes(e.key)) keys.left = false;
+    if (['ArrowRight', 'd', 'D'].includes(e.key)) keys.right = false;
+  });
+  function pointer(e) {
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width;
+    keys.left = x < 0.5; keys.right = x >= 0.5;
+  }
+  canvas.addEventListener('pointerdown', e => { pointer(e); canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => { if (e.buttons) pointer(e); });
+  ['pointerup', 'pointercancel'].forEach(ev => canvas.addEventListener(ev, () => { keys.left = keys.right = false; }));
+  startBtn.addEventListener('click', start);
+
+  reset();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

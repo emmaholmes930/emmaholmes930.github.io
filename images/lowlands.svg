@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" role="img" aria-label="Dutch canal houses beside a canal, with a windmill and tulip fields">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8ec5ec"/><stop offset="1" stop-color="#e3f1fb"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4f8fc0"/><stop offset="1" stop-color="#2b5f8a"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="400" fill="url(#sky)"/>
+  <!-- clouds -->
+  <g fill="#ffffff" opacity="0.9">
+    <ellipse cx="140" cy="70" rx="55" ry="18"/><ellipse cx="180" cy="60" rx="38" ry="20"/>
+    <ellipse cx="610" cy="55" rx="60" ry="17"/><ellipse cx="650" cy="47" rx="34" ry="16"/>
+  </g>
+  <!-- green polder -->
+  <rect x="0" y="235" width="800" height="70" fill="#7cb45b"/>
+  <!-- tulip rows -->
+  <g>
+    <rect x="470" y="250" width="330" height="10" fill="#e74c3c"/>
+    <rect x="470" y="264" width="330" height="10" fill="#f1c40f"/>
+    <rect x="470" y="278" width="330" height="10" fill="#e67e22"/>
+    <rect x="470" y="292" width="330" height="10" fill="#c0398b"/>
+  </g>
+  <!-- windmill -->
+  <g transform="translate(620,160)">
+    <polygon points="-24,80 24,80 14,-10 -14,-10" fill="#6d4c3d"/>
+    <polygon points="-17,-10 17,-10 0,-34" fill="#3b2a22"/>
+    <rect x="-6" y="52" width="12" height="28" fill="#3b2a22"/>
+    <g transform="translate(0,-14) rotate(20)" stroke="#f4efe6" stroke-width="3">
+      <line x1="0" y1="0" x2="0" y2="-78"/><line x1="0" y1="0" x2="0" y2="78"/>
+      <line x1="0" y1="0" x2="-78" y2="0"/><line x1="0" y1="0" x2="78" y2="0"/>
+      <rect x="4" y="-74" width="14" height="60" fill="#f4efe6" fill-opacity="0.35"/>
+      <rect x="-18" y="14" width="14" height="60" fill="#f4efe6" fill-opacity="0.35"/>
+      <rect x="-74" y="-18" width="60" height="14" fill="#f4efe6" fill-opacity="0.35"/>
+      <rect x="14" y="4" width="60" height="14" fill="#f4efe6" fill-opacity="0.35"/>
+    </g>
+    <circle cx="0" cy="-14" r="5" fill="#3b2a22"/>
+  </g>
+  <!-- canal houses -->
+  <g>
+    <path d="M30,300 V170 l10,-10 v-14 h12 l14,-26 l14,26 h12 v14 l10,10 V300 Z" fill="#8e3b2f"/>
+    <path d="M102,300 V160 h8 v-12 l18,-30 l18,30 v12 h8 V300 Z" fill="#2c3e50"/>
+    <path d="M154,300 V175 l12,-14 h40 l12,14 V300 Z" fill="#c98b3a"/>
+    <path d="M218,300 V165 h6 v-10 l10,-10 v-10 l14,-14 l14,14 v10 l10,10 v10 h6 V300 Z" fill="#6b2d3d"/>
+    <path d="M296,300 V180 l26,-34 l26,34 V300 Z" fill="#355e3b"/>
+  </g>
+  <!-- white windows -->
+  <g fill="#f8f4ea">
+    <rect x="46" y="180" width="12" height="18"/><rect x="72" y="180" width="12" height="18"/>
+    <rect x="46" y="215" width="12" height="18"/><rect x="72" y="215" width="12" height="18"/>
+    <rect x="46" y="250" width="12" height="18"/><rect x="72" y="250" width="12" height="18"/>
+    <rect x="114" y="170" width="12" height="18"/><rect x="132" y="170" width="12" height="18"/>
+    <rect x="114" y="205" width="12" height="18"/><rect x="132" y="205" width="12" height="18"/>
+    <rect x="114" y="240" width="12" height="18"/><rect x="132" y="240" width="12" height="18"/>
+    <rect x="168" y="185" width="14" height="18"/><rect x="190" y="185" width="14" height="18"/>
+    <rect x="168" y="220" width="14" height="18"/><rect x="190" y="220" width="14" height="18"/>
+    <rect x="168" y="255" width="14" height="18"/><rect x="190" y="255" width="14" height="18"/>
+    <rect x="232" y="175" width="12" height="18"/><rect x="252" y="175" width="12" height="18"/>
+    <rect x="232" y="210" width="12" height="18"/><rect x="252" y="210" width="12" height="18"/>
+    <rect x="232" y="245" width="12" height="18"/><rect x="252" y="245" width="12" height="18"/>
+    <rect x="308" y="190" width="12" height="18"/><rect x="326" y="190" width="12" height="18"/>
+    <rect x="308" y="225" width="12" height="18"/><rect x="326" y="225" width="12" height="18"/>
+    <rect x="308" y="260" width="12" height="18"/><rect x="326" y="260" width="12" height="18"/>
+  </g>
+  <!-- canal -->
+  <rect x="0" y="300" width="800" height="100" fill="url(#water)"/>
+  <g stroke="#a8d0ee" stroke-width="2" opacity="0.6">
+    <line x1="40" y1="330" x2="110" y2="330"/><line x1="200" y1="350" x2="290" y2="350"/>
+    <line x1="420" y1="325" x2="500" y2="325"/><line x1="560" y1="365" x2="660" y2="365"/>
+    <line x1="120" y1="380" x2="190" y2="380"/>
+  </g>
+  <!-- bike on the quay -->
+  <g transform="translate(400,284)" stroke="#1d2733" stroke-width="2.5" fill="none">
+    <circle cx="0" cy="0" r="11"/><circle cx="34" cy="0" r="11"/>
+    <path d="M0,0 L12,-16 L30,-16 L34,0 M12,-16 L17,0 L30,-16 M10,-20 h6 M30,-16 l-3,-8 h7"/>
+  </g>
+</svg>

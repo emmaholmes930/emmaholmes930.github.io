@@ -1,0 +1,120 @@
+/* Styles for the Bootstrap (professional) pages */
+:root {
+  --brand: #1f4e79;
+  --brand-dark: #163a5c;
+  --accent: #2e86c1;
+  --ink: #1d2733;
+  --muted: #5b6776;
+  --paper: #f6f8fb;
+}
+
+body {
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  padding-top: 56px;
+}
+
+@media (min-width: 992px) {
+  body { padding-top: 0; padding-left: 17rem; }
+}
+
+h1, h2, h3, .serif { font-family: "Libre Baskerville", Georgia, serif; }
+
+/* Sidebar navigation */
+#sideNav {
+  background: var(--brand);
+}
+#sideNav .navbar-brand .profile {
+  width: 10rem;
+  height: 10rem;
+  border: 0.4rem solid rgba(255, 255, 255, 0.25);
+}
+@media (min-width: 992px) {
+  #sideNav {
+    position: fixed;
+    top: 0; left: 0;
+    display: flex;
+    flex-direction: column;
+    width: 17rem;
+    height: 100vh;
+    text-align: center;
+  }
+  #sideNav .navbar-brand { margin: 2.5rem auto 1rem; }
+  #sideNav .navbar-collapse { align-items: flex-start; flex-grow: 0; width: 100%; }
+  #sideNav .navbar-nav { flex-direction: column; width: 100%; }
+}
+#sideNav .nav-link {
+  color: rgba(255, 255, 255, 0.75);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+}
+#sideNav .nav-link:hover,
+#sideNav .nav-link.active { color: #fff; }
+
+/* Sections */
+.resume-section {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  padding: 5rem 1.5rem;
+  max-width: 62rem;
+}
+@media (min-width: 992px) {
+  .resume-section { padding: 5rem 4.5rem; }
+}
+.resume-section + hr { margin: 0; }
+
+.display-name { font-size: 3.6rem; font-weight: 700; line-height: 1.1; }
+.display-name .accent { color: var(--accent); }
+.subheading {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 1rem;
+}
+.lead { color: var(--muted); }
+.date-range { color: var(--accent); font-weight: 600; white-space: nowrap; }
+
+.social-icons .social-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.2rem;
+  height: 3.2rem;
+  margin-right: 0.75rem;
+  border-radius: 50%;
+  background: var(--brand-dark);
+  color: #fff;
+  font-size: 1.4rem;
+  text-decoration: none;
+  transition: background 0.2s;
+}
+.social-icons .social-icon:hover { background: var(--accent); }
+
+.skill-pill {
+  display: inline-block;
+  padding: 0.35rem 0.85rem;
+  margin: 0 0.4rem 0.6rem 0;
+  border-radius: 999px;
+  background: #e4ecf5;
+  color: var(--brand-dark);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.fa-ul-check li { list-style: none; position: relative; padding-left: 1.6rem; margin-bottom: 0.4rem; }
+.fa-ul-check li::before {
+  content: "\F26E"; /* bootstrap-icons check2 */
+  font-family: "bootstrap-icons";
+  position: absolute; left: 0; color: var(--accent);
+}
+
+.project-card { border: none; border-top: 4px solid var(--accent); }
+.project-card .bi { font-size: 2rem; color: var(--accent); }
+
+.site-footer { color: var(--muted); font-size: 0.9rem; padding: 2rem 1.5rem; }
+@media (min-width: 992px) { .site-footer { padding: 2rem 4.5rem; } }
